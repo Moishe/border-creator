@@ -1,5 +1,5 @@
-def main():
-    print("Hello from border-creator!")
+import sys
+from border_creator.cli import main
 
 
 if __name__ == "__main__":
