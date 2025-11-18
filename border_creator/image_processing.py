@@ -1,4 +1,68 @@
 """Image processing functions for border-creator."""
+import numpy as np
+from PIL import Image, ImageDraw
+from sklearn.cluster import KMeans
+
+
+def normalize_brightness(image, clip_percentage=0.001):
+    """Normalize image brightness by stretching the histogram.
+
+    This function stretches the histogram so that the brightest pixels
+    (excluding a small percentage of outliers) reach near-maximum brightness.
+    This helps ensure consistent brightness across multiple images.
+
+    Args:
+        image: PIL Image object
+        clip_percentage: Percentage (0-1) of brightest pixels to clip
+                        to avoid stretching based on outliers (default: 0.001 = 0.1%)
+
+    Returns:
+        New PIL Image with normalized brightness
+    """
+    # Convert to numpy array
+    img_array = np.array(image)
+
+    # Handle both RGB and grayscale
+    if len(img_array.shape) == 2:
+        # Grayscale
+        channels = [img_array]
+        mode = 'L'
+    else:
+        # RGB or RGBA
+        channels = [img_array[:, :, i] for i in range(img_array.shape[2])]
+        mode = image.mode
+
+    # Find the percentile value to use as the max (to avoid clipping on outliers)
+    # We want to find the brightness value below which (100 - clip_percentage)% of pixels fall
+    percentile = 100 * (1 - clip_percentage)
+
+    # Calculate the max value across all channels
+    max_values = [np.percentile(channel, percentile) for channel in channels]
+    max_value = max(max_values)
+
+    # Avoid division by zero
+    if max_value == 0:
+        return image.copy()
+
+    # Calculate the scaling factor to stretch to near-255
+    # We use 254 instead of 255 to avoid hard clipping
+    scale_factor = 254.0 / max_value
+
+    # Apply scaling to each channel
+    normalized_channels = []
+    for channel in channels:
+        # Scale and clip to valid range
+        scaled = channel.astype(np.float32) * scale_factor
+        scaled = np.clip(scaled, 0, 255)
+        normalized_channels.append(scaled.astype(np.uint8))
+
+    # Reconstruct the image
+    if mode == 'L':
+        normalized_array = normalized_channels[0]
+    else:
+        normalized_array = np.stack(normalized_channels, axis=2)
+
+    return Image.fromarray(normalized_array, mode=mode)
 
 
 def extract_slices(image, aspect_ratio):
@@ -83,3 +147,189 @@ def add_border(image, border_width, border_color):
     bordered_image.paste(image, (border_width, border_width))
 
     return bordered_image
+
+
+def extract_dominant_colors(image, n_colors=4):
+    """Extract dominant colors from an image using K-means clustering.
+
+    Args:
+        image: PIL Image object
+        n_colors: Number of dominant colors to extract (default: 4)
+
+    Returns:
+        List of tuples containing RGB values for the dominant colors
+    """
+    # Convert image to RGB if needed
+    if image.mode != 'RGB':
+        image = image.convert('RGB')
+
+    # Convert to numpy array and reshape to list of pixels
+    img_array = np.array(image)
+    pixels = img_array.reshape(-1, 3)
+
+    # Use KMeans to find dominant colors
+    kmeans = KMeans(n_clusters=n_colors, random_state=42, n_init=10)
+    kmeans.fit(pixels)
+
+    # Get cluster centers (dominant colors)
+    colors = kmeans.cluster_centers_.astype(int)
+
+    # Convert to list of tuples
+    return [tuple(color) for color in colors]
+
+
+def create_corner_piece(size, color, circle_ratio=0.4):
+    """Create a corner piece image with a colored circle on black background.
+
+    Args:
+        size: Size of the square image (width and height)
+        color: RGB tuple for the circle color
+        circle_ratio: Ratio of circle diameter to image size (default: 0.4)
+
+    Returns:
+        PIL Image object containing the corner piece
+    """
+    # Create black background
+    corner = Image.new('RGB', (size, size), (0, 0, 0))
+    draw = ImageDraw.Draw(corner)
+
+    # Calculate circle dimensions
+    center = size / 2
+    radius = (size * circle_ratio) / 2
+
+    # Draw filled circle in the center
+    left = center - radius
+    top = center - radius
+    right = center + radius
+    bottom = center + radius
+
+    draw.ellipse([left, top, right, bottom], fill=color)
+
+    return corner
+
+
+def create_mirrored_image(image, position):
+    """Create a mirrored version of an image with same dimensions as original.
+
+    For top/bottom slices: mirrors horizontally (left-right), then resizes back
+    to original dimensions (squishing the doubled width).
+    For left/right slices: mirrors vertically (top-bottom), then resizes back
+    to original dimensions (squishing the doubled height).
+
+    Args:
+        image: PIL Image object
+        position: Position string ('top', 'bottom', 'left', 'right')
+
+    Returns:
+        PIL Image object with mirrored and resized content (same size as input)
+    """
+    width, height = image.size
+
+    if position in ['top', 'bottom']:
+        # Mirror horizontally (left-right)
+        mirrored_half = image.transpose(Image.FLIP_LEFT_RIGHT)
+
+        # Create new image with double width
+        double_width = Image.new(image.mode, (width * 2, height))
+        double_width.paste(image, (0, 0))
+        double_width.paste(mirrored_half, (width, 0))
+
+        # Resize back to original dimensions
+        result = double_width.resize((width, height), Image.Resampling.LANCZOS)
+
+    else:  # left or right
+        # Mirror vertically (top-bottom)
+        mirrored_half = image.transpose(Image.FLIP_TOP_BOTTOM)
+
+        # Create new image with double height
+        double_height = Image.new(image.mode, (width, height * 2))
+        double_height.paste(image, (0, 0))
+        double_height.paste(mirrored_half, (0, height))
+
+        # Resize back to original dimensions
+        result = double_height.resize((width, height), Image.Resampling.LANCZOS)
+
+    return result
+
+
+def merge_borders_with_image(original_image, borders, gap_width=None, corners=None):
+    """Merge border slices around the original image with gaps between.
+
+    Creates a final composite image with the original in the center, surrounded
+    by the border slices with gaps for spacing. Optionally includes corner pieces.
+
+    Args:
+        original_image: PIL Image object (the original center image)
+        borders: Dictionary with keys 'top', 'bottom', 'left', 'right' containing
+                border PIL Image objects
+        gap_width: Width of gap between borders and image. If None, defaults to
+                  1/4 of the left/right slice width (integer division)
+        corners: Optional dictionary with keys 'top-left', 'top-right',
+                'bottom-left', 'bottom-right' containing corner PIL Image objects
+
+    Returns:
+        PIL Image object with borders merged around the original
+    """
+    # Get dimensions
+    orig_width, orig_height = original_image.size
+    left_width = borders['left'].size[0]
+    right_width = borders['right'].size[0]
+    top_height = borders['top'].size[1]
+    bottom_height = borders['bottom'].size[1]
+
+    # Calculate gap width if not provided (1/4 of left/right width)
+    if gap_width is None:
+        gap_width = left_width // 4
+
+    # Calculate total dimensions
+    total_width = gap_width + left_width + gap_width + orig_width + gap_width + right_width + gap_width
+    total_height = gap_width + top_height + gap_width + orig_height + gap_width + bottom_height + gap_width
+
+    # Create canvas with black background
+    merged = Image.new(original_image.mode, (total_width, total_height), (0, 0, 0))
+
+    # Calculate positions
+    left_x = gap_width
+    center_x = gap_width + left_width + gap_width
+    right_x = gap_width + left_width + gap_width + orig_width + gap_width
+
+    top_y = gap_width
+    center_y = gap_width + top_height + gap_width
+    bottom_y = gap_width + top_height + gap_width + orig_height + gap_width
+
+    # Paste borders
+    merged.paste(borders['top'], (center_x, top_y))
+    merged.paste(borders['bottom'], (center_x, bottom_y))
+    merged.paste(borders['left'], (left_x, center_y))
+    merged.paste(borders['right'], (right_x, center_y))
+
+    # Paste corner pieces if provided
+    if corners:
+        # Get corner size (should be square)
+        corner_size = corners.get('top-left', corners.get('top-right',
+                      corners.get('bottom-left', corners.get('bottom-right')))).size[0]
+
+        # Top-left corner: aligns with top of top border and left of left border
+        if 'top-left' in corners:
+            merged.paste(corners['top-left'], (left_x, top_y))
+
+        # Top-right corner: aligns with top of top border and right of right border
+        if 'top-right' in corners:
+            top_right_x = right_x + right_width - corner_size
+            merged.paste(corners['top-right'], (top_right_x, top_y))
+
+        # Bottom-left corner: aligns with bottom of bottom border and left of left border
+        if 'bottom-left' in corners:
+            bottom_left_y = bottom_y + bottom_height - corner_size
+            merged.paste(corners['bottom-left'], (left_x, bottom_left_y))
+
+        # Bottom-right corner: aligns with bottom of bottom border and right of right border
+        if 'bottom-right' in corners:
+            bottom_right_x = right_x + right_width - corner_size
+            bottom_right_y = bottom_y + bottom_height - corner_size
+            merged.paste(corners['bottom-right'], (bottom_right_x, bottom_right_y))
+
+    # Paste original image in center
+    merged.paste(original_image, (center_x, center_y))
+
+    return merged
