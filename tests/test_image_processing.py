@@ -1,6 +1,6 @@
 import pytest
 from PIL import Image
-from border_creator.image_processing import extract_slices, add_border
+from border_creator.image_processing import extract_slices, add_border, invert_image, desaturate_image
 
 
 def test_extract_slices_with_1_to_8_ratio():
@@ -123,3 +123,102 @@ def test_add_border_with_different_hex_colors():
     bordered2 = add_border(img, 2, '#0000FF')
     pixels2 = bordered2.load()
     assert pixels2[0, 0] == (0, 0, 255)  # blue
+
+
+def test_invert_image_inverts_colors():
+    """Test that invert_image inverts the colors correctly."""
+    # Create a test image with known colors
+    img = Image.new('RGB', (2, 2), color='white')
+    pixels = img.load()
+    pixels[0, 0] = (255, 0, 0)  # red
+    pixels[1, 0] = (0, 255, 0)  # green
+    pixels[0, 1] = (0, 0, 255)  # blue
+    pixels[1, 1] = (128, 128, 128)  # gray
+
+    inverted = invert_image(img)
+    inv_pixels = inverted.load()
+
+    # Red (255, 0, 0) should become cyan (0, 255, 255)
+    assert inv_pixels[0, 0] == (0, 255, 255)
+    # Green (0, 255, 0) should become magenta (255, 0, 255)
+    assert inv_pixels[1, 0] == (255, 0, 255)
+    # Blue (0, 0, 255) should become yellow (255, 255, 0)
+    assert inv_pixels[0, 1] == (255, 255, 0)
+    # Gray (128, 128, 128) should become (127, 127, 127)
+    assert inv_pixels[1, 1] == (127, 127, 127)
+
+
+def test_invert_image_does_not_modify_original():
+    """Test that invert_image does not modify the original image."""
+    img = Image.new('RGB', (2, 2), color=(100, 150, 200))
+    original_pixels = img.load()
+    original_color = original_pixels[0, 0]
+
+    inverted = invert_image(img)
+
+    # Original should be unchanged
+    assert original_pixels[0, 0] == original_color
+
+
+def test_desaturate_image_full_desaturation():
+    """Test that desaturate_image with amount=1.0 creates grayscale."""
+    img = Image.new('RGB', (2, 2))
+    pixels = img.load()
+    pixels[0, 0] = (255, 0, 0)  # red
+    pixels[1, 0] = (0, 255, 0)  # green
+    pixels[0, 1] = (0, 0, 255)  # blue
+    pixels[1, 1] = (128, 200, 50)  # mixed color
+
+    desaturated = desaturate_image(img, 1.0)
+    desat_pixels = desaturated.load()
+
+    # All pixels should be grayscale (R == G == B)
+    assert desat_pixels[0, 0][0] == desat_pixels[0, 0][1] == desat_pixels[0, 0][2]
+    assert desat_pixels[1, 0][0] == desat_pixels[1, 0][1] == desat_pixels[1, 0][2]
+    assert desat_pixels[0, 1][0] == desat_pixels[0, 1][1] == desat_pixels[0, 1][2]
+    assert desat_pixels[1, 1][0] == desat_pixels[1, 1][1] == desat_pixels[1, 1][2]
+
+
+def test_desaturate_image_no_desaturation():
+    """Test that desaturate_image with amount=0.0 leaves image unchanged."""
+    img = Image.new('RGB', (2, 2))
+    pixels = img.load()
+    pixels[0, 0] = (255, 0, 0)  # red
+    pixels[1, 0] = (0, 255, 0)  # green
+
+    desaturated = desaturate_image(img, 0.0)
+    desat_pixels = desaturated.load()
+
+    # Colors should be unchanged
+    assert desat_pixels[0, 0] == (255, 0, 0)
+    assert desat_pixels[1, 0] == (0, 255, 0)
+
+
+def test_desaturate_image_partial_desaturation():
+    """Test that desaturate_image with amount=0.5 creates partial desaturation."""
+    img = Image.new('RGB', (1, 1))
+    pixels = img.load()
+    pixels[0, 0] = (255, 0, 0)  # pure red
+
+    desaturated = desaturate_image(img, 0.5)
+    desat_pixels = desaturated.load()
+
+    r, g, b = desat_pixels[0, 0]
+    # With 50% desaturation, R should still be highest, but G and B should increase
+    assert r > g
+    assert r > b
+    assert g == b  # G and B should be equal (moving toward grayscale)
+    # R should be less than original 255 but more than the grayscale value
+    assert 0 < r < 255
+
+
+def test_desaturate_image_does_not_modify_original():
+    """Test that desaturate_image does not modify the original image."""
+    img = Image.new('RGB', (2, 2), color=(100, 150, 200))
+    original_pixels = img.load()
+    original_color = original_pixels[0, 0]
+
+    desaturated = desaturate_image(img, 0.5)
+
+    # Original should be unchanged
+    assert original_pixels[0, 0] == original_color

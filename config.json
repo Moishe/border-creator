@@ -39,7 +39,7 @@
       },
       "lookSlices": 3,
       "lookRadians": 1.0,
-      "lookDistance": 10,
+      "lookDistance": 20,
       "directionRandomization": 0.1,
       "directionMomentum": 0.1,
       "spawnDirectionRandomization": 0.0,

@@ -71,6 +71,18 @@ def parse_args(args):
         help='Create a final merged image with the original in the center surrounded '
              'by the molded borders. Uses a gap of 1/4 the border slice width.'
     )
+    parser.add_argument(
+        '--invert',
+        action='store_true',
+        help='Invert the colors in the border slices before applying Particles effect'
+    )
+    parser.add_argument(
+        '--desaturate',
+        type=float,
+        default=0.0,
+        help='Desaturate the border slices by the given amount (0.0 = no change, 1.0 = full grayscale) '
+             'before applying Particles effect'
+    )
 
     return parser.parse_args(args)
 
@@ -93,7 +105,9 @@ def main(args=None):
         create_corners_flag=parsed_args.create_corners,
         corner_interval=parsed_args.corner_interval,
         mirror_slices_flag=parsed_args.mirror_slices,
-        create_final_flag=parsed_args.create_final
+        create_final_flag=parsed_args.create_final,
+        invert_flag=parsed_args.invert,
+        desaturate_amount=parsed_args.desaturate
     )
 
     return output_files

@@ -66,9 +66,10 @@ class TestMoldBordersEndToEnd:
         # Verify all 8 files were created
         assert len(output_files) == 8
 
-        # Verify border files exist and are valid images
+        # Verify border files exist in working/ subdirectory and are valid images
+        working_dir = output_dir / "working"
         for position in ['top', 'left', 'bottom', 'right']:
-            border_file = output_dir / f"artwork-{position}.jpg"
+            border_file = working_dir / f"artwork-{position}.jpg"
             assert border_file.exists()
             # Verify it's a valid image
             with Image.open(border_file) as img:
@@ -101,8 +102,9 @@ class TestMoldBordersEndToEnd:
             str(tmp_path)
         ])
 
-        # Check that border files have PNG extension
-        assert (tmp_path / "test-top.png").exists()
-        assert (tmp_path / "test-left.png").exists()
-        assert (tmp_path / "test-bottom.png").exists()
-        assert (tmp_path / "test-right.png").exists()
+        # Check that border files have PNG extension in working/ subdirectory
+        working_dir = tmp_path / "working"
+        assert (working_dir / "test-top.png").exists()
+        assert (working_dir / "test-left.png").exists()
+        assert (working_dir / "test-bottom.png").exists()
+        assert (working_dir / "test-right.png").exists()

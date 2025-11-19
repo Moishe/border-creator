@@ -252,6 +252,62 @@ def create_mirrored_image(image, position):
     return result
 
 
+def invert_image(image):
+    """Invert the colors of an image.
+
+    Args:
+        image: PIL Image object
+
+    Returns:
+        New PIL Image with inverted colors
+    """
+    # Convert to numpy array
+    img_array = np.array(image)
+
+    # Invert by subtracting from 255
+    inverted_array = 255 - img_array
+
+    # Convert back to PIL Image
+    return Image.fromarray(inverted_array, mode=image.mode)
+
+
+def desaturate_image(image, amount):
+    """Desaturate an image by a given amount.
+
+    Args:
+        image: PIL Image object
+        amount: Float between 0.0 (no change) and 1.0 (full grayscale)
+
+    Returns:
+        New PIL Image with reduced saturation
+    """
+    # Convert to RGB if needed
+    if image.mode != 'RGB':
+        image = image.convert('RGB')
+
+    # Convert to numpy array
+    img_array = np.array(image).astype(np.float32)
+
+    # Calculate grayscale using luminosity method (same as Photoshop)
+    # This uses the weighted average that matches human perception
+    grayscale = (
+        0.299 * img_array[:, :, 0] +
+        0.587 * img_array[:, :, 1] +
+        0.114 * img_array[:, :, 2]
+    )
+
+    # Expand grayscale to 3 channels
+    grayscale_3ch = np.stack([grayscale, grayscale, grayscale], axis=2)
+
+    # Blend between original and grayscale based on amount
+    result = img_array * (1 - amount) + grayscale_3ch * amount
+
+    # Clip and convert back to uint8
+    result = np.clip(result, 0, 255).astype(np.uint8)
+
+    return Image.fromarray(result, mode='RGB')
+
+
 def merge_borders_with_image(original_image, borders, gap_width=None, corners=None):
     """Merge border slices around the original image with gaps between.
 

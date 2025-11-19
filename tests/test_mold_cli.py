@@ -101,6 +101,81 @@ class TestParseArgs:
 
         assert args.corner_interval is None
 
+    def test_invert_flag(self):
+        """Test that --invert flag is parsed correctly."""
+        args = parse_args([
+            "input.jpg",
+            "1:8",
+            "10",
+            "#FF0000",
+            "/path/to/config.json",
+            "~/Library/Developer/Xcode/DerivedData/Particles-gpxaztcctshpydccgdjgropiynll/Build/Products/Debug/Particles.app/Contents/MacOS/Particles",
+            "/output/dir",
+            "--invert"
+        ])
+
+        assert args.invert is True
+
+    def test_invert_default_false(self):
+        """Test that invert defaults to False when not provided."""
+        args = parse_args([
+            "input.jpg",
+            "1:8",
+            "10",
+            "#FF0000",
+            "/path/to/config.json",
+            "~/Library/Developer/Xcode/DerivedData/Particles-gpxaztcctshpydccgdjgropiynll/Build/Products/Debug/Particles.app/Contents/MacOS/Particles",
+            "/output/dir"
+        ])
+
+        assert args.invert is False
+
+    def test_desaturate_flag(self):
+        """Test that --desaturate flag is parsed correctly."""
+        args = parse_args([
+            "input.jpg",
+            "1:8",
+            "10",
+            "#FF0000",
+            "/path/to/config.json",
+            "~/Library/Developer/Xcode/DerivedData/Particles-gpxaztcctshpydccgdjgropiynll/Build/Products/Debug/Particles.app/Contents/MacOS/Particles",
+            "/output/dir",
+            "--desaturate", "0.5"
+        ])
+
+        assert args.desaturate == 0.5
+
+    def test_desaturate_default_zero(self):
+        """Test that desaturate defaults to 0.0 when not provided."""
+        args = parse_args([
+            "input.jpg",
+            "1:8",
+            "10",
+            "#FF0000",
+            "/path/to/config.json",
+            "~/Library/Developer/Xcode/DerivedData/Particles-gpxaztcctshpydccgdjgropiynll/Build/Products/Debug/Particles.app/Contents/MacOS/Particles",
+            "/output/dir"
+        ])
+
+        assert args.desaturate == 0.0
+
+    def test_both_invert_and_desaturate(self):
+        """Test that both --invert and --desaturate can be used together."""
+        args = parse_args([
+            "input.jpg",
+            "1:8",
+            "10",
+            "#FF0000",
+            "/path/to/config.json",
+            "~/Library/Developer/Xcode/DerivedData/Particles-gpxaztcctshpydccgdjgropiynll/Build/Products/Debug/Particles.app/Contents/MacOS/Particles",
+            "/output/dir",
+            "--invert",
+            "--desaturate", "0.75"
+        ])
+
+        assert args.invert is True
+        assert args.desaturate == 0.75
+
 
 class TestMain:
     """Test main function for mold borders CLI."""
@@ -130,8 +205,9 @@ class TestMain:
         # Should return 8 files
         assert len(output_files) == 8
 
-        # Check that files exist
-        assert (tmp_path / "test-top.jpg").exists()
-        assert (tmp_path / "test-left.jpg").exists()
-        assert (tmp_path / "test-bottom.jpg").exists()
-        assert (tmp_path / "test-right.jpg").exists()
+        # Check that files exist in working/ subdirectory
+        working_dir = tmp_path / "working"
+        assert (working_dir / "test-top.jpg").exists()
+        assert (working_dir / "test-left.jpg").exists()
+        assert (working_dir / "test-bottom.jpg").exists()
+        assert (working_dir / "test-right.jpg").exists()
