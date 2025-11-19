@@ -308,7 +308,29 @@ def desaturate_image(image, amount):
     return Image.fromarray(result, mode='RGB')
 
 
-def merge_borders_with_image(original_image, borders, gap_width=None, corners=None):
+def adjust_brightness(image, factor):
+    """Adjust the brightness of an image by a multiplicative factor.
+
+    Args:
+        image: PIL Image object
+        factor: Brightness multiplier (0.0 = black, 1.0 = unchanged, >1.0 = brighter)
+
+    Returns:
+        New PIL Image with adjusted brightness
+    """
+    # Convert to numpy array
+    img_array = np.array(image).astype(np.float32)
+
+    # Multiply by factor
+    result = img_array * factor
+
+    # Clip to valid range and convert back to uint8
+    result = np.clip(result, 0, 255).astype(np.uint8)
+
+    return Image.fromarray(result, mode=image.mode)
+
+
+def merge_borders_with_image(original_image, borders, gap_width=None, corners=None, background_color=None):
     """Merge border slices around the original image with gaps between.
 
     Creates a final composite image with the original in the center, surrounded
@@ -322,10 +344,14 @@ def merge_borders_with_image(original_image, borders, gap_width=None, corners=No
                   1/4 of the left/right slice width (integer division)
         corners: Optional dictionary with keys 'top-left', 'top-right',
                 'bottom-left', 'bottom-right' containing corner PIL Image objects
+        background_color: RGB tuple for background color in gaps (default: (0, 0, 0) black)
 
     Returns:
         PIL Image object with borders merged around the original
     """
+    # Default background color to black if not specified
+    if background_color is None:
+        background_color = (0, 0, 0)
     # Get dimensions
     orig_width, orig_height = original_image.size
     left_width = borders['left'].size[0]
@@ -341,8 +367,8 @@ def merge_borders_with_image(original_image, borders, gap_width=None, corners=No
     total_width = gap_width + left_width + gap_width + orig_width + gap_width + right_width + gap_width
     total_height = gap_width + top_height + gap_width + orig_height + gap_width + bottom_height + gap_width
 
-    # Create canvas with black background
-    merged = Image.new(original_image.mode, (total_width, total_height), (0, 0, 0))
+    # Create canvas with specified background color
+    merged = Image.new(original_image.mode, (total_width, total_height), background_color)
 
     # Calculate positions
     left_x = gap_width

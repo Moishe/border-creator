@@ -1,6 +1,6 @@
 import pytest
 from PIL import Image
-from border_creator.image_processing import extract_slices, add_border, invert_image, desaturate_image
+from border_creator.image_processing import extract_slices, add_border, invert_image, desaturate_image, adjust_brightness
 
 
 def test_extract_slices_with_1_to_8_ratio():
@@ -219,6 +219,89 @@ def test_desaturate_image_does_not_modify_original():
     original_color = original_pixels[0, 0]
 
     desaturated = desaturate_image(img, 0.5)
+
+    # Original should be unchanged
+    assert original_pixels[0, 0] == original_color
+
+
+def test_adjust_brightness_reduces_brightness():
+    """Test that adjust_brightness reduces brightness with factor < 1.0."""
+    img = Image.new('RGB', (2, 2))
+    pixels = img.load()
+    pixels[0, 0] = (200, 100, 50)
+    pixels[1, 0] = (150, 150, 150)
+
+    adjusted = adjust_brightness(img, 0.5)
+    adj_pixels = adjusted.load()
+
+    # All values should be halved
+    assert adj_pixels[0, 0] == (100, 50, 25)
+    assert adj_pixels[1, 0] == (75, 75, 75)
+
+
+def test_adjust_brightness_no_change_at_one():
+    """Test that adjust_brightness with factor=1.0 leaves image unchanged."""
+    img = Image.new('RGB', (2, 2))
+    pixels = img.load()
+    pixels[0, 0] = (200, 100, 50)
+    pixels[1, 0] = (150, 150, 150)
+
+    adjusted = adjust_brightness(img, 1.0)
+    adj_pixels = adjusted.load()
+
+    # Values should be unchanged
+    assert adj_pixels[0, 0] == (200, 100, 50)
+    assert adj_pixels[1, 0] == (150, 150, 150)
+
+
+def test_adjust_brightness_increases_brightness():
+    """Test that adjust_brightness can increase brightness with factor > 1.0."""
+    img = Image.new('RGB', (2, 2))
+    pixels = img.load()
+    pixels[0, 0] = (100, 50, 25)
+
+    adjusted = adjust_brightness(img, 2.0)
+    adj_pixels = adjusted.load()
+
+    # Values should be doubled but clamped to 255
+    assert adj_pixels[0, 0] == (200, 100, 50)
+
+
+def test_adjust_brightness_clamps_to_255():
+    """Test that adjust_brightness clamps values at 255."""
+    img = Image.new('RGB', (1, 1))
+    pixels = img.load()
+    pixels[0, 0] = (200, 200, 200)
+
+    adjusted = adjust_brightness(img, 2.0)
+    adj_pixels = adjusted.load()
+
+    # Values should be clamped at 255
+    assert adj_pixels[0, 0] == (255, 255, 255)
+
+
+def test_adjust_brightness_to_black():
+    """Test that adjust_brightness with factor=0.0 creates black image."""
+    img = Image.new('RGB', (2, 2))
+    pixels = img.load()
+    pixels[0, 0] = (200, 100, 50)
+    pixels[1, 0] = (150, 150, 150)
+
+    adjusted = adjust_brightness(img, 0.0)
+    adj_pixels = adjusted.load()
+
+    # All values should be 0
+    assert adj_pixels[0, 0] == (0, 0, 0)
+    assert adj_pixels[1, 0] == (0, 0, 0)
+
+
+def test_adjust_brightness_does_not_modify_original():
+    """Test that adjust_brightness does not modify the original image."""
+    img = Image.new('RGB', (2, 2), color=(100, 150, 200))
+    original_pixels = img.load()
+    original_color = original_pixels[0, 0]
+
+    adjusted = adjust_brightness(img, 0.5)
 
     # Original should be unchanged
     assert original_pixels[0, 0] == original_color

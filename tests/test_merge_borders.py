@@ -153,3 +153,40 @@ class TestMergeBordersWithImage:
         # Bottom-right corner should be dark green
         br_pixel = merged.getpixel((merged.width - 5, merged.height - 5))
         assert br_pixel == (0, 128, 0)
+
+    def test_custom_background_color(self):
+        """Test that custom background color is used for gaps."""
+        original = Image.new('RGB', (100, 100), color=(255, 255, 255))  # White
+        top = Image.new('RGB', (100, 10), color=(255, 0, 0))  # Red
+        bottom = Image.new('RGB', (100, 10), color=(0, 255, 0))  # Green
+        left = Image.new('RGB', (10, 100), color=(0, 0, 255))  # Blue
+        right = Image.new('RGB', (10, 100), color=(255, 255, 0))  # Yellow
+
+        borders = {'top': top, 'bottom': bottom, 'left': left, 'right': right}
+
+        # Use a custom background color (dark gray)
+        merged = merge_borders_with_image(original, borders, gap_width=5, background_color=(50, 50, 50))
+
+        # Check that gap area has the custom background color
+        # Gap is at position (0, 0) in top-left corner
+        gap_pixel = merged.getpixel((0, 0))
+        assert gap_pixel == (50, 50, 50)
+
+        # Check another gap position (between top border and original)
+        gap_pixel2 = merged.getpixel((merged.width // 2, 15))  # In the gap below top border
+        assert gap_pixel2 == (50, 50, 50)
+
+    def test_default_background_is_black(self):
+        """Test that default background color is black when not specified."""
+        original = Image.new('RGB', (100, 100), color=(255, 255, 255))
+        top = Image.new('RGB', (100, 10), color=(255, 0, 0))
+        bottom = Image.new('RGB', (100, 10), color=(0, 255, 0))
+        left = Image.new('RGB', (10, 100), color=(0, 0, 255))
+        right = Image.new('RGB', (10, 100), color=(255, 255, 0))
+
+        borders = {'top': top, 'bottom': bottom, 'left': left, 'right': right}
+        merged = merge_borders_with_image(original, borders, gap_width=5)
+
+        # Check that gap area is black (default)
+        gap_pixel = merged.getpixel((0, 0))
+        assert gap_pixel == (0, 0, 0)

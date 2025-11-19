@@ -83,6 +83,26 @@ def parse_args(args):
         help='Desaturate the border slices by the given amount (0.0 = no change, 1.0 = full grayscale) '
              'before applying Particles effect'
     )
+    parser.add_argument(
+        '--brightness',
+        type=float,
+        default=1.0,
+        help='Adjust brightness of molded borders before merging into final image '
+             '(0.0 = black, 1.0 = unchanged, values >1.0 = brighter). Only applies when using --create-final.'
+    )
+    parser.add_argument(
+        '--background-color',
+        default='#000000',
+        help='Background color for gaps in final merged image in hex format (e.g., #000000 for black). '
+             'Only applies when using --create-final. Default: #000000 (black)'
+    )
+    parser.add_argument(
+        '--post-process-invert',
+        action='store_true',
+        help='Invert the molded borders and corners AFTER Particles processing, before final merge. '
+             'Only applies when using --create-final. This is different from --invert which inverts '
+             'BEFORE Particles processing.'
+    )
 
     return parser.parse_args(args)
 
@@ -107,7 +127,10 @@ def main(args=None):
         mirror_slices_flag=parsed_args.mirror_slices,
         create_final_flag=parsed_args.create_final,
         invert_flag=parsed_args.invert,
-        desaturate_amount=parsed_args.desaturate
+        desaturate_amount=parsed_args.desaturate,
+        brightness_factor=parsed_args.brightness,
+        background_color=parsed_args.background_color,
+        post_process_invert_flag=parsed_args.post_process_invert
     )
 
     return output_files

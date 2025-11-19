@@ -7,7 +7,7 @@ from PIL import Image
 from border_creator.image_processing import (
     extract_slices, add_border, normalize_brightness,
     extract_dominant_colors, create_corner_piece, create_mirrored_image,
-    merge_borders_with_image, invert_image, desaturate_image
+    merge_borders_with_image, invert_image, desaturate_image, adjust_brightness
 )
 from border_creator.file_operations import save_slices
 
@@ -26,7 +26,10 @@ def create_molded_borders(
     mirror_slices_flag=False,
     create_final_flag=False,
     invert_flag=False,
-    desaturate_amount=0.0
+    desaturate_amount=0.0,
+    brightness_factor=1.0,
+    background_color='#000000',
+    post_process_invert_flag=False
 ):
     """
     Create border slices and apply Particles mold effect to each.
@@ -48,6 +51,10 @@ def create_molded_borders(
         create_final_flag: If True, create final merged image with borders around original
         invert_flag: If True, invert colors in border slices before applying Particles effect
         desaturate_amount: Amount to desaturate border slices (0.0-1.0) before applying Particles effect
+        brightness_factor: Brightness multiplier for molded borders before final merge (0.0-1.0+, default 1.0)
+        background_color: Hex color string for background in final merged image (e.g., "#000000"), default black
+        post_process_invert_flag: If True, invert molded borders and corners AFTER Particles processing,
+                                  before final merge. Only applies when create_final_flag=True.
 
     Returns:
         List of all created file paths (border files + molded files + corner files + final)
@@ -213,7 +220,17 @@ def create_molded_borders(
             parts = filename.split('-')
             if len(parts) >= 2:
                 position = parts[-2]  # Second to last part is position
-                molded_borders[position] = Image.open(molded_file)
+                border_img = Image.open(molded_file)
+
+                # Apply brightness adjustment if requested
+                if brightness_factor != 1.0:
+                    border_img = adjust_brightness(border_img, brightness_factor)
+
+                # Apply post-process inversion if requested
+                if post_process_invert_flag:
+                    border_img = invert_image(border_img)
+
+                molded_borders[position] = border_img
 
         # Load molded corner images if they exist
         molded_corners = {}
@@ -227,15 +244,30 @@ def create_molded_borders(
                 if len(parts) >= 3:
                     # Last part is "molded", second to last and third to last form corner position
                     corner_position = f"{parts[-3]}-{parts[-2]}"  # e.g., "top-left"
-                    molded_corners[corner_position] = Image.open(corner_file)
+                    corner_img = Image.open(corner_file)
+
+                    # Apply brightness adjustment if requested
+                    if brightness_factor != 1.0:
+                        corner_img = adjust_brightness(corner_img, brightness_factor)
+
+                    # Apply post-process inversion if requested
+                    if post_process_invert_flag:
+                        corner_img = invert_image(corner_img)
+
+                    molded_corners[corner_position] = corner_img
 
         # Only create final if we have all 4 borders
         if len(molded_borders) == 4:
+            # Convert hex background color to RGB tuple
+            hex_color = background_color.lstrip('#')
+            rgb_background = tuple(int(hex_color[i:i+2], 16) for i in (0, 2, 4))
+
             # Merge borders with original image, including corners if available
             final_image = merge_borders_with_image(
                 image,
                 molded_borders,
-                corners=molded_corners if molded_corners else None
+                corners=molded_corners if molded_corners else None,
+                background_color=rgb_background
             )
 
             # Save final image

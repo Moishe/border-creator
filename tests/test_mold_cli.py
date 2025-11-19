@@ -176,6 +176,93 @@ class TestParseArgs:
         assert args.invert is True
         assert args.desaturate == 0.75
 
+    def test_brightness_flag(self):
+        """Test that --brightness flag is parsed correctly."""
+        args = parse_args([
+            "input.jpg",
+            "1:8",
+            "10",
+            "#FF0000",
+            "/path/to/config.json",
+            "~/Library/Developer/Xcode/DerivedData/Particles-gpxaztcctshpydccgdjgropiynll/Build/Products/Debug/Particles.app/Contents/MacOS/Particles",
+            "/output/dir",
+            "--brightness", "0.7"
+        ])
+
+        assert args.brightness == 0.7
+
+    def test_brightness_default_one(self):
+        """Test that brightness defaults to 1.0 when not provided."""
+        args = parse_args([
+            "input.jpg",
+            "1:8",
+            "10",
+            "#FF0000",
+            "/path/to/config.json",
+            "~/Library/Developer/Xcode/DerivedData/Particles-gpxaztcctshpydccgdjgropiynll/Build/Products/Debug/Particles.app/Contents/MacOS/Particles",
+            "/output/dir"
+        ])
+
+        assert args.brightness == 1.0
+
+    def test_background_color_flag(self):
+        """Test that --background-color flag is parsed correctly."""
+        args = parse_args([
+            "input.jpg",
+            "1:8",
+            "10",
+            "#FF0000",
+            "/path/to/config.json",
+            "~/Library/Developer/Xcode/DerivedData/Particles-gpxaztcctshpydccgdjgropiynll/Build/Products/Debug/Particles.app/Contents/MacOS/Particles",
+            "/output/dir",
+            "--background-color", "#FF00FF"
+        ])
+
+        assert args.background_color == "#FF00FF"
+
+    def test_background_color_default_black(self):
+        """Test that background-color defaults to black when not provided."""
+        args = parse_args([
+            "input.jpg",
+            "1:8",
+            "10",
+            "#FF0000",
+            "/path/to/config.json",
+            "~/Library/Developer/Xcode/DerivedData/Particles-gpxaztcctshpydccgdjgropiynll/Build/Products/Debug/Particles.app/Contents/MacOS/Particles",
+            "/output/dir"
+        ])
+
+        assert args.background_color == "#000000"
+
+    def test_post_process_invert_flag(self):
+        """Test that --post-process-invert flag is parsed correctly."""
+        args = parse_args([
+            "input.jpg",
+            "1:8",
+            "10",
+            "#FF0000",
+            "/path/to/config.json",
+            "~/Library/Developer/Xcode/DerivedData/Particles-gpxaztcctshpydccgdjgropiynll/Build/Products/Debug/Particles.app/Contents/MacOS/Particles",
+            "/output/dir",
+            "--post-process-invert"
+        ])
+
+        assert args.post_process_invert is True
+
+    def test_post_process_invert_default_false(self):
+        """Test that post-process-invert defaults to False when not provided."""
+        args = parse_args([
+            "input.jpg",
+            "1:8",
+            "10",
+            "#FF0000",
+            "/path/to/config.json",
+            "~/Library/Developer/Xcode/DerivedData/Particles-gpxaztcctshpydccgdjgropiynll/Build/Products/Debug/Particles.app/Contents/MacOS/Particles",
+            "/output/dir"
+        ])
+
+        assert args.post_process_invert is False
+
 
 class TestMain:
     """Test main function for mold borders CLI."""

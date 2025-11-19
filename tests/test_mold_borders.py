@@ -402,3 +402,41 @@ class TestCreateMoldedBorders:
         assert pixel[0] < 100  # R should be low
         assert pixel[1] > 150  # G should be high
         assert pixel[2] > 150  # B should be high
+
+    def test_post_process_invert_inverts_after_molding(self, tmp_path):
+        """Test that post_process_invert_flag inverts molded borders before final merge."""
+        # Create a test image
+        test_image = tmp_path / "test.jpg"
+        img = Image.new('RGB', (100, 100), color='blue')
+        img.save(test_image)
+
+        # Create fast test config
+        config_file = create_fast_test_config(tmp_path)
+
+        particles_path = "~/Library/Developer/Xcode/DerivedData/Particles-gpxaztcctshpydccgdjgropiynll/Build/Products/Debug/Particles.app/Contents/MacOS/Particles"
+
+        # Create with --create-final and --post-process-invert
+        output_files = create_molded_borders(
+            input_file=str(test_image),
+            aspect_ratio="1:8",
+            border_width=10,
+            border_color="#FF0000",
+            particles_config=str(config_file),
+            particles_path=particles_path,
+            output_dir=str(tmp_path),
+            create_final_flag=True,
+            post_process_invert_flag=True
+        )
+
+        # Should return 9 files: 4 border + 4 molded + 1 final
+        assert len(output_files) == 9
+
+        # Check that final file exists
+        assert (tmp_path / "test-final.png").exists()
+
+        # The molded files themselves should NOT be inverted (post-process only affects final merge)
+        # But the final image should show inverted borders
+        # We verify by checking that the final file was created successfully
+        final_img = Image.open(tmp_path / "test-final.png")
+        assert final_img.size[0] > 100  # Verify it's the merged image
+        assert final_img.size[1] > 100

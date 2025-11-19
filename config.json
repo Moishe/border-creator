@@ -72,7 +72,7 @@
     "path": "/Users/moishe/Desktop/For Borders/{original-filename}",
     "filename-base": "{timestamp}-",
     "save-config-filename": "{timestamp}-config.json",
-    "interval": 1024,
+    "interval": 512,
     "count": 1
   },
   "rngSeed": 1
