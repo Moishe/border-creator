@@ -138,3 +138,82 @@ class TestCreateCornerPiece:
         # (area scales with square of size, so roughly 4x)
         ratio = large_colored / small_colored
         assert 3.5 < ratio < 4.5  # Allow some tolerance
+
+    def test_accepts_list_of_colors(self):
+        """Test that corner piece can be created with a list of colors."""
+        size = 100
+        colors = [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0)]
+
+        corner = create_corner_piece(size, colors)
+
+        assert corner.size == (size, size)
+        assert corner.mode == 'RGB'
+
+    def test_multiple_colors_distributed_equally(self):
+        """Test that multiple colors are distributed roughly equally."""
+        size = 100
+        colors = [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0)]
+
+        corner = create_corner_piece(size, colors)
+        corner_array = np.array(corner)
+
+        # Count pixels of each color (with tolerance for exact match)
+        color_counts = {i: 0 for i in range(len(colors))}
+
+        for y in range(size):
+            for x in range(size):
+                pixel = tuple(corner_array[y, x])
+                if pixel == (0, 0, 0):
+                    continue
+                # Find which color this pixel matches
+                for i, color in enumerate(colors):
+                    if np.allclose(pixel, color, atol=5):
+                        color_counts[i] += 1
+                        break
+
+        # Each color should appear roughly equally (within 30% of average)
+        total_colored = sum(color_counts.values())
+        if total_colored > 0:
+            expected_per_color = total_colored / len(colors)
+            for count in color_counts.values():
+                assert abs(count - expected_per_color) < expected_per_color * 0.3
+
+    def test_multiple_colors_appear_in_circle_area(self):
+        """Test that multiple colors only appear in the circle area, not background."""
+        size = 100
+        colors = [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0)]
+
+        corner = create_corner_piece(size, colors)
+        corner_array = np.array(corner)
+
+        # Check corners are black (outside circle)
+        assert tuple(corner_array[0, 0]) == (0, 0, 0)
+        assert tuple(corner_array[0, -1]) == (0, 0, 0)
+        assert tuple(corner_array[-1, 0]) == (0, 0, 0)
+        assert tuple(corner_array[-1, -1]) == (0, 0, 0)
+
+        # Check center has one of the colors (not black)
+        center = size // 2
+        center_pixel = tuple(corner_array[center, center])
+        assert center_pixel != (0, 0, 0)
+
+        # Center pixel should be close to one of the input colors
+        matches_color = False
+        for color in colors:
+            if np.allclose(center_pixel, color, atol=5):
+                matches_color = True
+                break
+        assert matches_color
+
+    def test_backward_compatibility_single_color(self):
+        """Test that single color (backward compatibility) still works."""
+        size = 100
+        color = (255, 0, 0)
+
+        corner = create_corner_piece(size, color)
+        corner_array = np.array(corner)
+
+        # Check center pixel has the color
+        center = size // 2
+        center_pixel = corner_array[center, center]
+        assert np.allclose(center_pixel, color, atol=10)

@@ -1,0 +1,79 @@
+{
+  "texturePath": "/Users/moishe/Desktop/For Borders/_DSC1873-Edit-right.jpg",
+  "colonies": {
+    "dense": {
+      "growth": {
+        "max": {
+          "ratio": 1.0
+        },
+        "initial": {
+          "ratio": 0.1
+        },
+        "growth": {
+          "ratio": 0.001
+        },
+        "birthInterval": 16,
+        "spawnWithTextureColor": true,
+        "spawnNewFromExisting": true,
+        "spawnRegenFromExisting": true
+      },
+      "seed_filters": {
+        "location": {
+          "distributed": true,
+          "ratio": {
+            "x": 1.0,
+            "y": 1.0
+          }
+        },
+        "intensity": {
+          "min": 0.0,
+          "max": 1.0
+        }
+      },
+      "life": {
+        "base": 10000,
+        "range": {
+          "min": 10000,
+          "max": 10000
+        }
+      },
+      "lookSlices": 3,
+      "lookRadians": 1.0,
+      "lookDistance": 40,
+      "directionRandomization": 0.01,
+      "directionMomentum": 0.001,
+      "spawnDirectionRandomization": 0.1,
+      "maxSpeed": 0.7,
+      "minSpeed": 0.1,
+      "spawnRandomOffset": 0.0,
+      "intensity": 0.8,
+      "always_spawn_from_parent": 1,
+      "food_intensity": 0.1,
+      "food_exhaustion": 12.0,
+      "food_sensitivity": 0.0,
+      "lock_to_hsv_angles": 0,
+      "hsv_angle_offset": 1.0,
+      "hsv_saturation_multiplier": 1.0,
+      "hsv_value_multiplier": 0.99,
+      "seed_food": 1,
+      "seed_pheromone": 1
+    }
+  },
+  "blurUniforms": {
+    "fadeDecrement": 0.01,
+    "blurMultiplier": 0.0,
+    "interval": 96
+  },
+  "foodFadeUniforms": {
+    "fadeDecrement": 0.01,
+    "interval": 1
+  },
+  "output": {
+    "path": "/Users/moishe/Desktop/For Borders/{original-filename}",
+    "filename-base": "{timestamp}-",
+    "save-config-filename": "{timestamp}-config.json",
+    "interval": 512,
+    "count": 4
+  },
+  "rngSeed": 1
+}

@@ -11,5 +11,5 @@ wheels/
 
 .DS_Store
 final*
-border-output
-border-output-new
+border-output*
+with-borders-*

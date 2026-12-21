@@ -7,12 +7,12 @@
           "ratio": 1.0,
         },
         "initial": {
-          "ratio": 0.1
+          "ratio": 0.001
         },
         "growth": {
           "ratio": 0.001,
         },
-        "birthInterval": 32,
+        "birthInterval": 64,
         "spawnWithTextureColor": true,
         "spawnNewFromExisting": true,
         "spawnRegenFromExisting": true,
@@ -43,7 +43,7 @@
       "directionRandomization": 0.1,
       "directionMomentum": 0.1,
       "spawnDirectionRandomization": 0.0,
-      "maxSpeed": 2.0,
+      "maxSpeed": 1.0,
       "minSpeed": 0.3,
       "spawnRandomOffset": 1.0,
       "intensity": 1.0,
@@ -54,7 +54,7 @@
       "lock_to_hsv_angles": 0,
       "hsv_angle_offset": 1.0,
       "hsv_saturation_multiplier": 1.0,
-      "hsv_value_multiplier": 1.0,
+      "hsv_value_multiplier": 0.99,
       "seed_food": 1,
       "seed_pheromone": 0
     }
@@ -62,7 +62,7 @@
   "blurUniforms": {
     "fadeDecrement": 0.01,
     "blurMultiplier": 0.0,
-    "interval": 4
+    "interval": 8
   },
   "foodFadeUniforms":  {
     "fadeDecrement": 0.01,
@@ -72,7 +72,7 @@
     "path": "/Users/moishe/Desktop/For Borders/{original-filename}",
     "filename-base": "{timestamp}-",
     "save-config-filename": "{timestamp}-config.json",
-    "interval": 512,
+    "interval": 1024,
     "count": 1
   },
   "rngSeed": 1

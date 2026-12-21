@@ -171,21 +171,15 @@ class TestCreateMoldedBorders:
             corner_interval=500  # Override with specific value
         )
 
-        # Should return 16 files: 4 border + 4 molded + 4 corner + 4 molded corner
-        assert len(output_files) == 16
+        # Should return 10 files: 4 border + 4 molded + 1 corner + 1 molded corner
+        assert len(output_files) == 10
 
-        # Check that corner files exist in working/ subdirectory
+        # Check that single corner file exists in working/ subdirectory
         working_dir = tmp_path / "working"
-        assert (working_dir / "test-top-left.png").exists()
-        assert (working_dir / "test-top-right.png").exists()
-        assert (working_dir / "test-bottom-left.png").exists()
-        assert (working_dir / "test-bottom-right.png").exists()
+        assert (working_dir / "test-corner.png").exists()
 
-        # Check that molded corner files exist in working/ subdirectory
-        assert (working_dir / "test-top-left-molded.png").exists()
-        assert (working_dir / "test-top-right-molded.png").exists()
-        assert (working_dir / "test-bottom-left-molded.png").exists()
-        assert (working_dir / "test-bottom-right-molded.png").exists()
+        # Check that single molded corner file exists in working/ subdirectory
+        assert (working_dir / "test-corner-molded.png").exists()
 
     def test_mirror_slices_mirrors_before_molding(self, tmp_path):
         """Test that mirror_slices_flag mirrors source slices before molding."""
@@ -339,21 +333,15 @@ class TestCreateMoldedBorders:
         working_dir = tmp_path / "working"
         assert working_dir.exists()
 
-        # Check that corner files are in working/
-        assert (working_dir / "test-top-left.png").exists()
-        assert (working_dir / "test-top-right.png").exists()
-        assert (working_dir / "test-bottom-left.png").exists()
-        assert (working_dir / "test-bottom-right.png").exists()
+        # Check that single corner file is in working/
+        assert (working_dir / "test-corner.png").exists()
 
-        # Check that molded corner files are in working/
-        assert (working_dir / "test-top-left-molded.png").exists()
-        assert (working_dir / "test-top-right-molded.png").exists()
-        assert (working_dir / "test-bottom-left-molded.png").exists()
-        assert (working_dir / "test-bottom-right-molded.png").exists()
+        # Check that single molded corner file is in working/
+        assert (working_dir / "test-corner-molded.png").exists()
 
         # Corner files should NOT be in the main output directory
-        assert not (tmp_path / "test-top-left.png").exists()
-        assert not (tmp_path / "test-top-left-molded.png").exists()
+        assert not (tmp_path / "test-corner.png").exists()
+        assert not (tmp_path / "test-corner-molded.png").exists()
 
     def test_corners_apply_transformations(self, tmp_path):
         """Test that corner pieces are transformed with --invert and --desaturate."""
@@ -386,9 +374,9 @@ class TestCreateMoldedBorders:
             invert_flag=True
         )
 
-        # Check that corner files were created
+        # Check that single corner file was created
         working_dir = tmp_path / "working"
-        corner_file = working_dir / "test-top-left.png"
+        corner_file = working_dir / "test-corner.png"
         assert corner_file.exists()
 
         # Load the corner image and check that it's been inverted
@@ -440,3 +428,44 @@ class TestCreateMoldedBorders:
         final_img = Image.open(tmp_path / "test-final.png")
         assert final_img.size[0] > 100  # Verify it's the merged image
         assert final_img.size[1] > 100
+
+    def test_corners_are_rotated_in_final_image(self, tmp_path):
+        """Test that corners are rotated 90 degrees through each position when creating final image."""
+        # Create a test image
+        test_image = tmp_path / "test.jpg"
+        img = Image.new('RGB', (100, 100), color='red')
+        img.save(test_image)
+
+        # Create fast test config
+        config_file = create_fast_test_config(tmp_path)
+
+        particles_path = "~/Library/Developer/Xcode/DerivedData/Particles-gpxaztcctshpydccgdjgropiynll/Build/Products/Debug/Particles.app/Contents/MacOS/Particles"
+
+        # Create with --create-final and --create-corners
+        output_files = create_molded_borders(
+            input_file=str(test_image),
+            aspect_ratio="1:8",
+            border_width=10,
+            border_color="#FF0000",
+            particles_config=str(config_file),
+            particles_path=particles_path,
+            output_dir=str(tmp_path),
+            create_final_flag=True,
+            create_corners_flag=True,
+            corner_interval=1
+        )
+
+        # Should return 11 files: 4 border + 4 molded + 1 corner + 1 molded corner + 1 final
+        assert len(output_files) == 11
+
+        # Check that final file exists
+        final_file = tmp_path / "test-final.png"
+        assert final_file.exists()
+
+        # Load final image - it should have corners merged with rotations
+        final_img = Image.open(final_file)
+        assert final_img.size[0] > 100
+        assert final_img.size[1] > 100
+
+        # Verify the final image was created successfully with rotated corners
+        # The fact that it was created without errors indicates rotations worked

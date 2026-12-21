@@ -183,29 +183,76 @@ def create_corner_piece(size, color, circle_ratio=0.4):
 
     Args:
         size: Size of the square image (width and height)
-        color: RGB tuple for the circle color
+        color: Either an RGB tuple for a single color, or a list of RGB tuples
+               for multiple colors. If a list is provided, colors are distributed
+               randomly and equally throughout the circle area.
         circle_ratio: Ratio of circle diameter to image size (default: 0.4)
 
     Returns:
         PIL Image object containing the corner piece
     """
+    import random
+
+    # Check if color is a list of colors or a single color tuple
+    is_multi_color = isinstance(color, list)
+
+    if not is_multi_color:
+        # Original behavior for single color
+        corner = Image.new('RGB', (size, size), (0, 0, 0))
+        draw = ImageDraw.Draw(corner)
+
+        # Calculate circle dimensions
+        center = size / 2
+        radius = (size * circle_ratio) / 2
+
+        # Draw filled circle in the center
+        left = center - radius
+        top = center - radius
+        right = center + radius
+        bottom = center + radius
+
+        draw.ellipse([left, top, right, bottom], fill=color)
+
+        return corner
+
+    # Multi-color behavior
+    colors = color  # Rename for clarity
+
     # Create black background
-    corner = Image.new('RGB', (size, size), (0, 0, 0))
-    draw = ImageDraw.Draw(corner)
+    corner_array = np.zeros((size, size, 3), dtype=np.uint8)
 
     # Calculate circle dimensions
-    center = size / 2
-    radius = (size * circle_ratio) / 2
+    center = size / 2.0
+    radius = (size * circle_ratio) / 2.0
 
-    # Draw filled circle in the center
-    left = center - radius
-    top = center - radius
-    right = center + radius
-    bottom = center + radius
+    # Create a list to store pixel positions that are inside the circle
+    circle_pixels = []
 
-    draw.ellipse([left, top, right, bottom], fill=color)
+    for y in range(size):
+        for x in range(size):
+            # Calculate distance from center
+            dx = x - center + 0.5
+            dy = y - center + 0.5
+            distance = np.sqrt(dx*dx + dy*dy)
 
-    return corner
+            # Check if pixel is inside the circle
+            if distance <= radius:
+                circle_pixels.append((y, x))
+
+    # Shuffle the pixel positions to randomize color distribution
+    random.seed(42)  # Use fixed seed for reproducibility
+    random.shuffle(circle_pixels)
+
+    # Distribute colors equally among the circle pixels
+    num_pixels = len(circle_pixels)
+    pixels_per_color = num_pixels // len(colors)
+
+    for i, (y, x) in enumerate(circle_pixels):
+        # Determine which color to use based on position in shuffled list
+        color_index = min(i // pixels_per_color, len(colors) - 1)
+        corner_array[y, x] = colors[color_index]
+
+    return Image.fromarray(corner_array, mode='RGB')
 
 
 def create_mirrored_image(image, position):
@@ -387,29 +434,22 @@ def merge_borders_with_image(original_image, borders, gap_width=None, corners=No
 
     # Paste corner pieces if provided
     if corners:
-        # Get corner size (should be square)
-        corner_size = corners.get('top-left', corners.get('top-right',
-                      corners.get('bottom-left', corners.get('bottom-right')))).size[0]
-
-        # Top-left corner: aligns with top of top border and left of left border
+        # Corners are positioned at the inner intersections where borders meet
+        # Top-left corner: at the intersection of left and top borders
         if 'top-left' in corners:
             merged.paste(corners['top-left'], (left_x, top_y))
 
-        # Top-right corner: aligns with top of top border and right of right border
+        # Top-right corner: at the intersection of right and top borders
         if 'top-right' in corners:
-            top_right_x = right_x + right_width - corner_size
-            merged.paste(corners['top-right'], (top_right_x, top_y))
+            merged.paste(corners['top-right'], (right_x, top_y))
 
-        # Bottom-left corner: aligns with bottom of bottom border and left of left border
+        # Bottom-left corner: at the intersection of left and bottom borders
         if 'bottom-left' in corners:
-            bottom_left_y = bottom_y + bottom_height - corner_size
-            merged.paste(corners['bottom-left'], (left_x, bottom_left_y))
+            merged.paste(corners['bottom-left'], (left_x, bottom_y))
 
-        # Bottom-right corner: aligns with bottom of bottom border and right of right border
+        # Bottom-right corner: at the intersection of right and bottom borders
         if 'bottom-right' in corners:
-            bottom_right_x = right_x + right_width - corner_size
-            bottom_right_y = bottom_y + bottom_height - corner_size
-            merged.paste(corners['bottom-right'], (bottom_right_x, bottom_right_y))
+            merged.paste(corners['bottom-right'], (right_x, bottom_y))
 
     # Paste original image in center
     merged.paste(original_image, (center_x, center_y))

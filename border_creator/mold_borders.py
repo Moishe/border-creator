@@ -173,40 +173,37 @@ def create_molded_borders(
             # Calculate scaled interval for corners
             corner_interval = int(original_interval * area_ratio)
 
-        # Create and save corner pieces
-        corner_names = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
-        for i, corner_name in enumerate(corner_names):
-            # Create corner piece with dominant color
-            corner_img = create_corner_piece(corner_size, dominant_colors[i])
+        # Create a single corner piece with all 4 dominant colors distributed randomly
+        corner_img = create_corner_piece(corner_size, dominant_colors)
 
-            # Apply brightness normalization if requested
-            if normalize_brightness_flag:
-                corner_img = normalize_brightness(corner_img)
+        # Apply brightness normalization if requested
+        if normalize_brightness_flag:
+            corner_img = normalize_brightness(corner_img)
 
-            # Apply color transformations if requested (desaturate and/or invert)
-            if desaturate_amount > 0.0:
-                corner_img = desaturate_image(corner_img, desaturate_amount)
+        # Apply color transformations if requested (desaturate and/or invert)
+        if desaturate_amount > 0.0:
+            corner_img = desaturate_image(corner_img, desaturate_amount)
 
-            if invert_flag:
-                corner_img = invert_image(corner_img)
+        if invert_flag:
+            corner_img = invert_image(corner_img)
 
-            # Save corner piece to working directory
-            corner_filename = f"{input_name}-{corner_name}.png"
-            corner_filepath = working_path / corner_filename
-            corner_img.save(corner_filepath)
-            corner_files.append(str(corner_filepath))
+        # Save the single corner piece to working directory
+        corner_filename = f"{input_name}-corner.png"
+        corner_filepath = working_path / corner_filename
+        corner_img.save(corner_filepath)
+        corner_files.append(str(corner_filepath))
 
-            # Run Particles on corner piece with centered spawning and scaled interval
-            molded_corner = _run_particles(
-                str(corner_filepath),
-                particles_config,
-                particles_path_expanded,
-                str(working_path),
-                center_spawn=True,
-                interval_override=corner_interval
-            )
-            if molded_corner:
-                corner_files.append(molded_corner)
+        # Run Particles on corner piece with centered spawning and scaled interval
+        molded_corner = _run_particles(
+            str(corner_filepath),
+            particles_config,
+            particles_path_expanded,
+            str(working_path),
+            center_spawn=True,
+            interval_override=corner_interval
+        )
+        if molded_corner:
+            corner_files.append(molded_corner)
 
     # Step 7: Create final merged image if requested
     final_file = []
@@ -232,29 +229,31 @@ def create_molded_borders(
 
                 molded_borders[position] = border_img
 
-        # Load molded corner images if they exist
+        # Load molded corner image if it exists
         molded_corners = {}
         for corner_file in corner_files:
             if '-molded.png' in corner_file:
-                corner_path = Path(corner_file)
-                filename = corner_path.stem  # e.g., "artwork-top-left-molded"
-                # Extract corner position (e.g., "top-left")
-                # Format is: {name}-{corner_position}-molded
-                parts = filename.split('-')
-                if len(parts) >= 3:
-                    # Last part is "molded", second to last and third to last form corner position
-                    corner_position = f"{parts[-3]}-{parts[-2]}"  # e.g., "top-left"
-                    corner_img = Image.open(corner_file)
+                # Load the single molded corner
+                corner_img = Image.open(corner_file)
 
-                    # Apply brightness adjustment if requested
-                    if brightness_factor != 1.0:
-                        corner_img = adjust_brightness(corner_img, brightness_factor)
+                # Apply brightness adjustment if requested
+                if brightness_factor != 1.0:
+                    corner_img = adjust_brightness(corner_img, brightness_factor)
 
-                    # Apply post-process inversion if requested
-                    if post_process_invert_flag:
-                        corner_img = invert_image(corner_img)
+                # Apply post-process inversion if requested
+                if post_process_invert_flag:
+                    corner_img = invert_image(corner_img)
 
-                    molded_corners[corner_position] = corner_img
+                # Rotate the corner for each position to create symmetry
+                # Top-left: 0 degrees (original)
+                molded_corners['top-left'] = corner_img
+                # Top-right: 90 degrees clockwise
+                molded_corners['top-right'] = corner_img.transpose(Image.ROTATE_270)
+                # Bottom-right: 180 degrees
+                molded_corners['bottom-right'] = corner_img.transpose(Image.ROTATE_180)
+                # Bottom-left: 270 degrees clockwise (90 degrees counter-clockwise)
+                molded_corners['bottom-left'] = corner_img.transpose(Image.ROTATE_90)
+                break  # Only process the first molded corner file found
 
         # Only create final if we have all 4 borders
         if len(molded_borders) == 4:
